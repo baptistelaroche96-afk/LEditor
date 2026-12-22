@@ -62,7 +62,7 @@ Fermer L Editor, puis remplacer l'ancienne app par la nouvelle. Les réglages et
 - Le `.cdb` est remplacé dans le même dossier.
 - Les fichiers `.cdi` et `.bkp` du même nom sont supprimés, pour que le jeu les recrée.
 - L'original est copié avant chaque enregistrement dans :
-  - Windows : `%APPDATA%\L Editor\backups`       (`je conseille de vérifier les chemins sur windows`)
+  - Windows : `%APPDATA%\L Editor\backups`       **JE CONSEILLE DE VERIFIER LES CHEMINS SUR WINDOWS**
   - Mac : `~/Library/Application Support/PCMEditor/backups`
 
 Tant qu'on n'enregistre pas, aucun fichier de sauvegarde n'est modifié ni supprimé.
