@@ -1,0 +1,8 @@
+L Editor pour Windows (version expérimentale, pas encore testée sur un vrai PC)
+
+1. Installer Python 3.9 ou plus récent : https://www.python.org/downloads/
+2. Extraire tout le .zip (clic droit > Extraire tout).
+3. Double-cliquer sur "L Editor.pyw". Garder le dossier "src" à côté.
+
+Fermer la partie dans le jeu avant de la modifier.
+L'original est copié avant chaque enregistrement dans %APPDATA%\L Editor\backups

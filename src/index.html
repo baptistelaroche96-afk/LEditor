@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>L Editor</title>
+<style>
+  :root {
+    --bg: #f6f6f4; --panel: #fff; --text: #1d1d1f; --muted: #6e6e73; --line: #e2e2de;
+    --accent: #1f6feb; --edit: #fff4c2; --sel: #dbe8ff; --head: #f0f0ec; --danger: #c0392b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #1b1b1d; --panel: #232326; --text: #ececec; --muted: #9a9aa0; --line: #38383c;
+      --accent: #4c8dff; --edit: #5a4a10; --sel: #22385e; --head: #2b2b2f; --danger: #ff6b5b; }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font: 13px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif; }
+  body { display: flex; flex-direction: column; }
+  header { display: flex; gap: 10px; align-items: center; padding: 10px 14px; background: var(--panel);
+    border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  header h1 { font-size: 15px; margin: 0 8px 0 0; }
+  .bar { display: flex; gap: 8px; align-items: center; padding: 8px 14px; flex-wrap: wrap;
+    border-bottom: 1px solid var(--line); background: var(--panel); }
+  input, select, button { font: inherit; color: inherit; }
+  input[type=text], input[type=search], input[type=number], select {
+    background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; }
+  button { background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  button:disabled { opacity: .45; cursor: default; }
+  .spacer { flex: 1; }
+  .muted { color: var(--muted); }
+  .chip { display: inline-flex; gap: 4px; align-items: center; padding: 3px 8px; border: 1px solid var(--line);
+    border-radius: 999px; cursor: pointer; user-select: none; }
+  .chip input { margin: 0; }
+  #folder { width: 420px; }
+  #files { min-width: 260px; }
+  #wrap { flex: 1; overflow: auto; position: relative; background: var(--panel); }
+  table { border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; }
+  th, td { border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 0 6px;
+    height: 26px; white-space: nowrap; max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+  th { position: sticky; top: 0; background: var(--head); z-index: 2; font-weight: 600; cursor: pointer;
+    text-align: left; user-select: none; }
+  th.sorted::after { content: attr(data-dir); color: var(--accent); margin-left: 3px; }
+  th:first-child, td:first-child { position: sticky; left: 0; z-index: 1; background: var(--head); }
+  th:first-child { z-index: 3; }
+  td.sp { height: auto; padding: 0; border: 0; background: transparent !important; }
+  td.num { text-align: right; }
+  td.ro { color: var(--muted); }
+  td.changed { background: var(--edit); }
+  td.cur { outline: 2px solid var(--accent); outline-offset: -2px; }
+  td input { width: 100%; border: 0; padding: 0; background: transparent; outline: none; text-align: inherit;
+    font: inherit; color: inherit; }
+  tr:hover td { background-color: color-mix(in srgb, var(--sel) 40%, transparent); }
+  tr:hover td.changed { background: var(--edit); }
+  .g-stats { background: color-mix(in srgb, #2ea043 8%, transparent); }
+  .g-limits { background: color-mix(in srgb, #8957e5 8%, transparent); }
+  footer { padding: 6px 14px; border-top: 1px solid var(--line); background: var(--panel); display: flex; gap: 12px; }
+  #toast { position: fixed; right: 16px; bottom: 44px; max-width: 520px; padding: 10px 14px; border-radius: 8px;
+    background: var(--text); color: var(--bg); white-space: pre-wrap; display: none; z-index: 10; }
+  #toast.err { background: var(--danger); color: #fff; }
+  dialog { border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--text); padding: 18px; }
+  dialog::backdrop { background: rgba(0,0,0,.3); }
+  .row { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
+  .empty { padding: 40px; text-align: center; color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <h1>L Editor</h1>
+  <label class="muted">Dossier</label>
+  <input id="folder" type="text" spellcheck="false">
+  <button id="setFolder">Changer</button>
+  <select id="files"></select>
+  <button id="open">Ouvrir</button>
+  <span class="spacer"></span>
+  <span id="pending" class="muted"></span>
+  <button id="revert" disabled>Annuler les modifs</button>
+  <button id="save" class="primary" disabled>Enregistrer le .cdb</button>
+  <button id="quit" title="Arrêter l'application">Quitter</button>
+</header>
+<div class="bar" id="filters" hidden>
+  <select id="tableSel"></select>
+  <input id="search" type="search" placeholder="Rechercher (nom, équipe…)" style="width:220px">
+  <select id="teamSel"><option value="">Toutes les équipes</option></select>
+  <span id="groups"></span>
+  <span class="spacer"></span>
+  <label class="chip" title="Si une stat dépasse son plafond (limit_i_*), le plafond est relevé à la même valeur lors de l'enregistrement">
+    <input type="checkbox" id="raiseLimits" checked> Relever le plafond si besoin</label>
+  <button id="bulk">Modification groupée…</button>
+</div>
+<div id="wrap"><div class="empty">Choisissez un fichier .cdb puis cliquez sur « Ouvrir ».</div></div>
+<footer><span id="status" class="muted"></span><span class="spacer"></span>
+  <span class="muted">Clic ou Entrée pour modifier · Tab / flèches pour se déplacer · Échap pour annuler</span></footer>
+<div id="toast"></div>
+
+<dialog id="askDlg">
+  <div id="askMsg" style="white-space:pre-wrap;max-width:460px;margin-bottom:14px"></div>
+  <div class="row" style="justify-content:flex-end"><button id="askNo">Annuler</button>
+    <button id="askYes" class="primary">OK</button></div>
+</dialog>
+
+<dialog id="bulkDlg">
+  <h3 style="margin-top:0">Modification groupée</h3>
+  <div class="muted" id="bulkInfo"></div>
+  <div class="row"><label style="width:80px">Colonne</label><select id="bulkCol"></select></div>
+  <div class="row"><label style="width:80px">Opération</label>
+    <select id="bulkOp"><option value="set">Fixer à</option><option value="add">Ajouter</option>
+      <option value="sub">Retirer</option></select>
+    <input id="bulkVal" type="number" step="any" style="width:100px"></div>
+  <div class="row" style="justify-content:flex-end"><button id="bulkCancel">Annuler</button>
+    <button id="bulkOk" class="primary">Appliquer</button></div>
+</dialog>
+
+<script>
+const TOKEN = "__TOKEN__";
+const APP = new URLSearchParams(location.search).get("app");
+const APP_MODE = APP !== null;          // fenêtre à part : pas de bouton Quitter
+const NATIVE = APP === "1";             // app Mac : c'est elle qui surveille la fermeture
+if (!NATIVE) new EventSource("/api/alive");  // le serveur s'arrête quand la page est fermée
+function ask(msg) {
+  return new Promise(res => {
+    const d = document.querySelector("#askDlg");
+    document.querySelector("#askMsg").textContent = msg;
+    const done = v => { d.close(); res(v); };
+    document.querySelector("#askYes").onclick = () => done(true);
+    document.querySelector("#askNo").onclick = () => done(false);
+    d.oncancel = e => { e.preventDefault(); done(false); };
+    d.showModal(); document.querySelector("#askYes").focus();
+  });
+}
+const $ = s => document.querySelector(s);
+const ROW_H = 27, OVERSCAN = 20;
+const GROUPS = { id: "Identité", stats: "Stats", limits: "Plafonds", phys: "Physique / valeur", other: "Autres" };
+const DEFAULT_GROUPS = { id: true, stats: true, limits: false, phys: true, other: false };
+
+let T = null;            // table courante {name, nrows, columns}
+let edits = new Map();   // "table|col|row" -> {table,col,row,value,orig}
+let view = [];           // indices de lignes affichées
+let visCols = [];        // colonnes visibles
+let sort = null;         // {key, dir}
+let cur = null;          // {r (index dans view), c (index dans visCols)}
+let editing = null;
+let groupsOn = { ...DEFAULT_GROUPS };
+
+async function api(path, body) {
+  const opt = { headers: { "X-Token": TOKEN } };
+  if (body !== undefined) { opt.method = "POST"; opt.body = JSON.stringify(body);
+    opt.headers["Content-Type"] = "application/json"; }
+  const r = await fetch(path, opt);
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+}
+function toast(msg, err) {
+  const t = $("#toast"); t.textContent = msg; t.className = err ? "err" : ""; t.style.display = "block";
+  clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = "none", err ? 9000 : 5000);
+}
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const isNum = c => [0, 1, 3, 4, 5].includes(c.type);
+const fmt = (c, v) => c.type === 1 ? (Math.round(v * 100) / 100).toString() : v;
+
+async function refreshState() {
+  const s = await api("/api/state");
+  $("#folder").value = s.folder;
+  $("#files").innerHTML = s.files.length
+    ? s.files.map(f => `<option value="${esc(f.name)}" ${f.name === s.file ? "selected" : ""}>${esc(f.name)} — ${f.mtime}</option>`).join("")
+    : `<option value="">(aucun .cdb dans ce dossier)</option>`;
+  return s;
+}
+
+async function openFile() {
+  const f = $("#files").value; if (!f) return;
+  if (edits.size && !await ask("Des modifications non enregistrées seront perdues. Continuer ?")) return;
+  $("#wrap").innerHTML = `<div class="empty">Chargement…</div>`;
+  try {
+    await api("/api/open", { file: f });
+    const s = await refreshState();
+    edits.clear();
+    $("#tableSel").innerHTML = s.tables.filter(t => t.rows > 0)
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .map(t => `<option ${t.name === "DYN_cyclist" ? "selected" : ""} value="${t.name}">${t.name} (${t.rows})</option>`).join("");
+    $("#filters").hidden = false;
+    await loadTable($("#tableSel").value);
+    toast(`${f} ouvert.`);
+  } catch (e) { toast(e.message, true); $("#wrap").innerHTML = ""; }
+}
+
+async function loadTable(name) {
+  T = await api("/api/table?name=" + encodeURIComponent(name));
+  T.byKey = Object.fromEntries(T.columns.map(c => [c.key, c]));
+  // ré-appliquer les modifs en attente sur cette table
+  for (const e of edits.values()) if (e.table === T.name) T.byKey[e.col].values[e.row] = e.value;
+  sort = null; cur = null;
+  const teams = T.byKey._team ? [...new Set(T.byKey._team.values)].filter(Boolean).sort() : [];
+  $("#teamSel").innerHTML = `<option value="">Toutes les équipes</option>` + teams.map(t => `<option>${esc(t)}</option>`).join("");
+  $("#teamSel").hidden = !teams.length;
+  const groups = [...new Set(T.columns.map(c => c.group))];
+  $("#groups").innerHTML = groups.length > 1 ? groups.map(g =>
+    `<label class="chip"><input type="checkbox" data-g="${g}" ${groupsOn[g] ? "checked" : ""}> ${GROUPS[g]}</label>`).join(" ") : "";
+  $("#groups").querySelectorAll("input").forEach(i => i.onchange = () => { groupsOn[i.dataset.g] = i.checked; build(); });
+  build();
+}
+
+function build() {
+  const groups = new Set(T.columns.map(c => c.group));
+  visCols = T.columns.filter(c => groups.size === 1 || groupsOn[c.group]);
+  const q = $("#search").value.trim().toLowerCase();
+  const team = $("#teamSel").value;
+  const textCols = T.columns.filter(c => c.type === 2 || c.type === -1);
+  view = [];
+  for (let r = 0; r < T.nrows; r++) {
+    if (team && T.byKey._team.values[r] !== team) continue;
+    if (q && !textCols.some(c => String(c.values[r]).toLowerCase().includes(q))) continue;
+    view.push(r);
+  }
+  if (sort) {
+    const v = T.byKey[sort.key].values, d = sort.dir;
+    view.sort((a, b) => (v[a] < v[b] ? -1 : v[a] > v[b] ? 1 : 0) * d || a - b);
+  }
+  const wrap = $("#wrap");
+  wrap.innerHTML = `<table><thead><tr>${visCols.map((c, i) =>
+    `<th data-i="${i}" title="${esc(c.title)}" class="g-${c.group} ${sort && sort.key === c.key ? "sorted" : ""}"
+      data-dir="${sort && sort.key === c.key ? (sort.dir > 0 ? "▲" : "▼") : ""}">${esc(c.label)}</th>`).join("")}</tr></thead>
+    <tbody></tbody></table>`;
+  wrap.querySelectorAll("th").forEach(th => th.onclick = () => {
+    const c = visCols[+th.dataset.i];
+    sort = sort && sort.key === c.key ? (sort.dir > 0 ? { key: c.key, dir: -1 } : null) : { key: c.key, dir: isNum(c) ? -1 : 1 };
+    build();
+  });
+  render(true);
+  status();
+}
+
+function cellHTML(r, c, ci, vi) {
+  const k = `${T.name}|${c.key}|${r}`;
+  const cls = [isNum(c) || c.type === -1 && typeof c.values[r] === "number" ? "num" : "",
+    c.editable ? "" : "ro", edits.has(k) ? "changed" : "", `g-${c.group}`,
+    cur && cur.r === vi && cur.c === ci ? "cur" : ""].join(" ");
+  return `<td class="${cls}" data-r="${vi}" data-c="${ci}">${esc(fmt(c, c.values[r]))}</td>`;
+}
+
+function render(force) {
+  const wrap = $("#wrap"), tb = wrap.querySelector("tbody"); if (!tb) return;
+  const head = 28;
+  const first = Math.max(0, Math.floor((wrap.scrollTop - head) / ROW_H) - OVERSCAN);
+  const last = Math.min(view.length, Math.ceil((wrap.scrollTop + wrap.clientHeight) / ROW_H) + OVERSCAN);
+  if (!force && render.last && render.last[0] === first && render.last[1] === last) return;
+  render.last = [first, last];
+  const ncol = visCols.length;
+  let h = first ? `<tr style="height:${first * ROW_H}px"><td class="sp" colspan="${ncol}"></td></tr>` : "";
+  for (let vi = first; vi < last; vi++) {
+    const r = view[vi];
+    h += `<tr>${visCols.map((c, ci) => cellHTML(r, c, ci, vi)).join("")}</tr>`;
+  }
+  if (view.length > last) h += `<tr style="height:${(view.length - last) * ROW_H}px"><td class="sp" colspan="${ncol}"></td></tr>`;
+  tb.innerHTML = h;
+  editing = null;
+}
+
+function status() {
+  $("#status").textContent = T ? `${T.name} · ${view.length} / ${T.nrows} lignes · ${visCols.length} colonnes` : "";
+  const n = edits.size;
+  $("#pending").textContent = n ? `${n} modification${n > 1 ? "s" : ""} en attente` : "";
+  $("#save").disabled = !n; $("#revert").disabled = !n;
+  if (status.sent !== n) { status.sent = n; api("/api/pending", { n }).catch(() => {}); }
+}
+
+function td(vi, ci) { return $(`#wrap td[data-r="${vi}"][data-c="${ci}"]`); }
+
+function select(vi, ci, scroll = true) {
+  if (vi < 0 || vi >= view.length || ci < 0 || ci >= visCols.length) return;
+  const old = cur && td(cur.r, cur.c); if (old) old.classList.remove("cur");
+  cur = { r: vi, c: ci };
+  const wrap = $("#wrap");
+  if (scroll) {
+    const top = 28 + vi * ROW_H;
+    if (top < wrap.scrollTop + 28) wrap.scrollTop = top - 28;
+    else if (top + ROW_H > wrap.scrollTop + wrap.clientHeight) wrap.scrollTop = top + ROW_H - wrap.clientHeight;
+    render();
+  }
+  const el = td(vi, ci);
+  if (el) { el.classList.add("cur");
+    const l = el.offsetLeft - wrap.querySelector("td").offsetWidth;
+    if (el.offsetLeft + el.offsetWidth > wrap.scrollLeft + wrap.clientWidth) wrap.scrollLeft = el.offsetLeft + el.offsetWidth - wrap.clientWidth;
+    else if (l < wrap.scrollLeft) wrap.scrollLeft = Math.max(0, l); }
+}
+
+function startEdit(initial) {
+  if (!cur) return;
+  const c = visCols[cur.c], r = view[cur.r];
+  if (!c.editable) { toast(`« ${c.label} » n'est pas modifiable.`, true); return; }
+  const el = td(cur.r, cur.c); if (!el) return;
+  const inp = document.createElement("input");
+  inp.type = "text"; inp.inputMode = isNum(c) ? "decimal" : "text";
+  inp.value = initial !== undefined ? initial : fmt(c, c.values[r]);
+  el.textContent = ""; el.appendChild(inp); inp.focus();
+  if (initial === undefined) inp.select();
+  editing = { inp, c, r, vi: cur.r, ci: cur.c };
+}
+
+function validate(c, raw) {
+  const s = String(raw).trim().replace(",", ".");
+  if (c.type === 2) return { v: String(raw) };
+  if (s === "" || isNaN(+s)) return { err: `« ${raw} » n'est pas un nombre.` };
+  let v = +s;
+  if (c.type !== 1) {
+    if (!Number.isInteger(v)) return { err: `${c.label} attend un nombre entier.` };
+    const [lo, hi] = { 0: [-2147483648, 2147483647], 4: [-128, 127], 5: [0, 65535], 3: [0, 1] }[c.type];
+    if (v < lo || v > hi) return { err: `${c.label} : la valeur doit être entre ${lo} et ${hi}.` };
+    if (/^(charac|limit)_i_/.test(c.key) && (v < 0 || v > 100)) return { err: `${c.label} : une stat doit être entre 0 et 100.` };
+  }
+  return { v };
+}
+
+function setValue(c, r, v) {
+  const k = `${T.name}|${c.key}|${r}`;
+  const old = edits.get(k);
+  const orig = old ? old.orig : c.values[r];
+  c.values[r] = v;
+  if (v === orig || (c.type === 1 && Math.abs(v - orig) < 1e-6)) { c.values[r] = orig; edits.delete(k); }
+  else edits.set(k, { table: T.name, col: c.key, row: r, value: v, orig });
+}
+
+function commitEdit() {
+  if (!editing) return true;
+  const { inp, c, r, vi, ci } = editing;
+  const res = validate(c, inp.value);
+  if (res.err) { toast(res.err, true); inp.focus(); return false; }
+  editing = null;
+  setValue(c, r, res.v);
+  const el = td(vi, ci);
+  if (el) el.outerHTML = cellHTML(r, c, ci, vi);
+  status();
+  return true;
+}
+function cancelEdit() {
+  if (!editing) return;
+  const { c, r, vi, ci } = editing; editing = null;
+  const el = td(vi, ci); if (el) el.outerHTML = cellHTML(r, c, ci, vi);
+}
+
+$("#wrap").addEventListener("scroll", () => { if (!editing) render(); });
+$("#wrap").addEventListener("click", e => {
+  const el = e.target.closest("td[data-r]"); if (!el || e.target.tagName === "INPUT") return;
+  if (!commitEdit()) return;
+  const vi = +el.dataset.r, ci = +el.dataset.c;
+  const same = cur && cur.r === vi && cur.c === ci;
+  select(vi, ci, false);
+  if (same || visCols[ci].editable) startEdit();
+});
+document.addEventListener("keydown", e => {
+  if (!T || document.querySelector("dialog[open]")) return;
+  if (editing) {
+    if (e.key === "Enter") { e.preventDefault(); if (commitEdit()) select(cur.r + (e.shiftKey ? -1 : 1), cur.c); }
+    else if (e.key === "Tab") { e.preventDefault(); if (commitEdit()) select(cur.r, cur.c + (e.shiftKey ? -1 : 1)); }
+    else if (e.key === "Escape") { cancelEdit(); }
+    else if ((e.key === "ArrowUp" || e.key === "ArrowDown")) { e.preventDefault();
+      if (commitEdit()) select(cur.r + (e.key === "ArrowUp" ? -1 : 1), cur.c); }
+    return;
+  }
+  if (!cur || ["INPUT", "SELECT"].includes(document.activeElement.tagName)) return;
+  const moves = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
+  if (moves[e.key]) { e.preventDefault(); select(cur.r + moves[e.key][0], cur.c + moves[e.key][1]); }
+  else if (e.key === "Tab") { e.preventDefault(); select(cur.r, cur.c + (e.shiftKey ? -1 : 1)); }
+  else if (e.key === "Enter") { e.preventDefault(); startEdit(); }
+  else if (e.key.length === 1 && !e.metaKey && !e.ctrlKey) { e.preventDefault(); startEdit(e.key); }
+});
+
+$("#search").addEventListener("input", () => { clearTimeout(build.h); build.h = setTimeout(build, 150); });
+$("#teamSel").onchange = build;
+$("#tableSel").onchange = () => loadTable($("#tableSel").value);
+$("#open").onclick = openFile;
+$("#setFolder").onclick = async () => {
+  try { await api("/api/folder", { folder: $("#folder").value }); await refreshState(); toast("Dossier enregistré."); }
+  catch (e) { toast(e.message, true); }
+};
+$("#revert").onclick = async () => {
+  if (!await ask(`Annuler les ${edits.size} modifications en attente ?`)) return;
+  for (const e of edits.values()) if (e.table === T.name) T.byKey[e.col].values[e.row] = e.orig;
+  const others = [...edits.values()].some(e => e.table !== T.name);
+  edits.clear();
+  if (others) loadTable(T.name); else { render(true); status(); }
+};
+$("#save").onclick = async () => {
+  const f = $("#files").value;
+  if (!await ask(`Enregistrer ${edits.size} modification(s) dans « ${f} » ?\n\n` +
+    `Le fichier .cdb sera remplacé (une copie de sauvegarde est gardée) et les fichiers .cdi et .bkp du même nom seront supprimés.`)) return;
+  $("#save").disabled = true;
+  try {
+    const res = await api("/api/save", { edits: [...edits.values()], raiseLimits: $("#raiseLimits").checked });
+    edits.clear();
+    await refreshState();
+    await loadTable(T.name);
+    toast(`Enregistré : ${res.saved}\nSupprimés : ${res.deleted.join(", ") || "aucun"}\nCopie de l'original : ${res.backup}`);
+  } catch (e) { toast("Échec de l'enregistrement :\n" + e.message, true); status(); }
+};
+$("#quit").onclick = async () => {
+  if (edits.size && !await ask("Des modifications ne sont pas enregistrées. Quitter quand même ?")) return;
+  await api("/api/quit", {}).catch(() => {});
+  document.body.innerHTML = `<div class="empty">L Editor est arrêté. Vous pouvez fermer cet onglet.</div>`;
+};
+if (!NATIVE) window.addEventListener("beforeunload", e => { if (edits.size) { e.preventDefault(); e.returnValue = ""; } });
+
+// modification groupée
+$("#bulk").onclick = () => {
+  const cols = visCols.filter(c => c.editable && isNum(c));
+  $("#bulkCol").innerHTML = cols.map(c => `<option value="${c.key}">${esc(c.label)} — ${esc(c.title.split(" — ")[0])}</option>`).join("");
+  $("#bulkInfo").textContent = `S'applique aux ${view.length} lignes actuellement affichées (filtre en cours).`;
+  $("#bulkDlg").showModal();
+};
+$("#bulkCancel").onclick = () => $("#bulkDlg").close();
+$("#bulkOk").onclick = () => {
+  const c = T.byKey[$("#bulkCol").value], op = $("#bulkOp").value, n = parseFloat($("#bulkVal").value);
+  if (!c || isNaN(n)) return toast("Valeur invalide.", true);
+  let errs = 0;
+  for (const r of view) {
+    let v = op === "set" ? n : op === "add" ? c.values[r] + n : c.values[r] - n;
+    if (c.type !== 1) v = Math.round(v);
+    const res = validate(c, v);
+    if (res.err) { errs++; continue; }
+    setValue(c, r, res.v);
+  }
+  $("#bulkDlg").close(); render(true); status();
+  toast(`Appliqué à ${view.length - errs} ligne(s)` + (errs ? `, ${errs} ignorée(s) (hors limites)` : "") + ".");
+};
+
+if (APP_MODE) $("#quit").hidden = true;
+refreshState().catch(e => toast(e.message, true));
+</script>
+</body>
+</html>
