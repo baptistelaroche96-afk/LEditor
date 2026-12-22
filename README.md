@@ -2,7 +2,7 @@
 
 # L Editor
 
-Petite app **Mac et Windows** pour voir et modifier, sous forme de tableau, les sauvegardes (`.cdb`) de Pro Cycling Manager, ca marche avec toutes les versions de PCM que j'ai : 21,23,24,25.
+Petite app **Mac et Windows** pour voir et modifier, sous forme de tableau, les sauvegardes (`.cdb`) de Pro Cycling Manager 2025.
 
 ## Fonctionnalités
 
@@ -14,25 +14,40 @@ Petite app **Mac et Windows** pour voir et modifier, sous forme de tableau, les 
 - Accès aux autres tables du jeu (équipes, contrats…)
 - Tout se passe sur l'ordinateur : l'app n'envoie rien sur Internet
 
-## Installation sur Windows
+## Installation
 
-**Avec le `.exe` (sans Python).** Il est fabriqué automatiquement par GitHub : onglet **Actions**, dernière exécution de « Version Windows », puis `L-Editor-Windows` en bas de la page (il faut être connecté à GitHub). Le `.exe` n'est pas signé, donc Windows peut afficher un avertissement au premier lancement.
+Les fichiers `.zip` sont dans les [Releases](../../releases). Il n'y a rien d'autre à installer, ni Python ni Anaconda.
 
-**Avec Python.** Installer Python 3.9 ou plus récent depuis [python.org](https://www.python.org/downloads/), télécharger ce dépôt, puis double-cliquer sur `windows/L Editor.pyw`.
+### Mac
 
-Pour fabriquer le `.exe` soi-même : lancer `windows/build_exe.bat`.
+Il faut un Mac avec puce Apple (M1 ou plus récent) et macOS 12.1 minimum.
+
+1. Télécharger `L-Editor-Mac.zip`.
+2. Double-cliquer sur le `.zip` pour le décompresser.
+3. Glisser **L Editor** dans le dossier **Applications**.
+4. Ouvrir L Editor. Au premier lancement, macOS le bloque car l'app n'est pas signée par un développeur Apple : fermer le message.
+5. Aller dans **Réglages Système > Confidentialité et sécurité**, descendre jusqu'au message sur L Editor, puis cliquer sur **Ouvrir quand même** et confirmer.
+
+L'étape 5 n'est à faire qu'une fois.
+
+### Windows
+
+1. Télécharger `L-Editor-Windows.zip`.
+2. Faire un clic droit sur le `.zip`, puis **Extraire tout**.
+3. Double-cliquer sur **L Editor.exe**.
+4. Si Windows affiche un avertissement (le `.exe` n'est pas signé), cliquer sur **Informations complémentaires**, puis sur **Exécuter quand même**.
 
 L'app s'ouvre dans une fenêtre Edge ou Chrome sans onglets, ou à défaut dans le navigateur. Elle s'arrête quelques secondes après la fermeture de la fenêtre.
 
-## Installation sur Mac
+### Mettre à jour
 
-Il faut Python 3.9 ou plus récent (Anaconda, Homebrew ou python.org). Xcode n'est pas nécessaire. Dans le Terminal, depuis le dossier du projet :
+Fermer L Editor, puis remplacer l'ancienne app par la nouvelle. Les réglages et les copies de sauvegarde sont conservés.
 
-```bash
-bash mac/build_app.sh
-```
+### Depuis le code source
 
-L'app est créée dans `dist/L Editor.app` ; il reste à la glisser dans Applications.
+- **Mac** : `bash mac/build_app.sh` crée l'app et son `.zip` dans `dist/` (Anaconda ou Miniconda nécessaire).
+- **Windows** : `windows/build_exe.bat` crée le `.exe` dans `dist/` (Python 3.9 ou plus récent nécessaire). On peut aussi lancer l'app sans la fabriquer, en double-cliquant sur `windows/L Editor.pyw`.
+- GitHub fabrique aussi `L-Editor-Windows.zip` à chaque mise à jour du code : onglet **Actions**, dernière exécution de « Version Windows », en bas de la page.
 
 ## Utilisation
 
@@ -50,7 +65,7 @@ L'app est créée dans `dist/L Editor.app` ; il reste à la glisser dans Applica
   - Windows : `%APPDATA%\L Editor\backups`
   - Mac : `~/Library/Application Support/PCMEditor/backups`
 
-Tant qu'on n'enregistre pas, aucun fichier de sauvegarde n'est modifié ni supprimé, **DONC vous pouvez naviguer dans les stats sans les modifier**.
+Tant qu'on n'enregistre pas, aucun fichier de sauvegarde n'est modifié ni supprimé.
 
 ## Contenu du dépôt
 
@@ -64,7 +79,7 @@ Tant qu'on n'enregistre pas, aucun fichier de sauvegarde n'est modifié ni suppr
 
 ## Remerciements
 
-Le format `.cdb` a été compris grâce à la [documentation de pcmdbedit](https://github.com/agfor/pcmdbedit/blob/HEAD/CDB_FORMAT.md) d'Adam Forsyth (licence MIT). L Editor a son propre code.
+Le format `.cdb` a été compris grâce à la [documentation de pcmdbedit](https://github.com/agfor/pcmdbedit/blob/HEAD/CDB_FORMAT.md) d'Adam Forsyth (licence MIT). L Editor a son propre code. L'app Mac embarque Python et zlib, dont les licences sont dans `mac/LICENCES-python.txt`.
 
 ## Avertissement
 
