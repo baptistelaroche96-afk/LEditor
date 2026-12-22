@@ -50,7 +50,7 @@ L'app est créée dans `dist/L Editor.app` ; il reste à la glisser dans Applica
   - Windows : `%APPDATA%\L Editor\backups`
   - Mac : `~/Library/Application Support/PCMEditor/backups`
 
-Tant qu'on n'enregistre pas, aucun fichier de sauvegarde n'est modifié ni supprimé.
+Tant qu'on n'enregistre pas, aucun fichier de sauvegarde n'est modifié ni supprimé, **DONC vous pouvez naviguer dans les stats sans les modifier**.
 
 ## Contenu du dépôt
 
