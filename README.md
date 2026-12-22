@@ -53,7 +53,7 @@ Fermer L Editor, puis remplacer l'ancienne app par la nouvelle. Les réglages et
 
 1. Fermer la partie dans le jeu.
 2. Vérifier le dossier de sauvegardes. L'app propose celui de PCM si elle le trouve :
-   - Windows : `%APPDATA%\Pro Cycling Manager 2025\Cloud\<identifiant Steam>`
+   - Windows : `%APPDATA%\Pro Cycling Manager 2025\Cloud\<identifiant Steam>`      
    - Mac avec CrossOver : le même dossier, à l'intérieur de la bouteille
 3. Choisir une sauvegarde, cliquer sur **Ouvrir**, modifier, puis **Enregistrer le .cdb**.
 
@@ -62,7 +62,7 @@ Fermer L Editor, puis remplacer l'ancienne app par la nouvelle. Les réglages et
 - Le `.cdb` est remplacé dans le même dossier.
 - Les fichiers `.cdi` et `.bkp` du même nom sont supprimés, pour que le jeu les recrée.
 - L'original est copié avant chaque enregistrement dans :
-  - Windows : `%APPDATA%\L Editor\backups`
+  - Windows : `%APPDATA%\L Editor\backups`       (`je conseille de vérifier les chemins sur windows`)
   - Mac : `~/Library/Application Support/PCMEditor/backups`
 
 Tant qu'on n'enregistre pas, aucun fichier de sauvegarde n'est modifié ni supprimé.
