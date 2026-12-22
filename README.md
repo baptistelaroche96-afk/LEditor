@@ -2,7 +2,7 @@
 
 # L Editor
 
-Petite app **Mac et Windows** pour voir et modifier, sous forme de tableau, les sauvegardes (`.cdb`) de Pro Cycling Manager 2025.
+Petite app **Mac et Windows** pour voir et modifier, sous forme de tableau, les sauvegardes (`.cdb`) de Pro Cycling Manager 2025 (marche aussi pour PCM 21,23,24, versions testées).
 
 ## Fonctionnalités
 
